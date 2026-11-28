@@ -1,5 +1,7 @@
 # Concordância bíblica
 
+**Navegação** · [Como executar](#como-executar) · [API Python](#api-python) · [Exemplo de uso](#exemplo-de-uso) · [Código e estudo](docs/ENGENHARIA_REVERSA.md) · [API](docs/API.md)
+
 Busca por palavras, expressões e referências na Bíblia Livre, filtros, paginação, contagem, favoritos, histórico e API documentada.
 
 ## Como executar
@@ -46,3 +48,9 @@ As ocorrências contam termos normalizados na edição e consulta selecionadas. 
 A interface usa React e TypeScript, com Vite para desenvolvimento e build. A lógica do domínio fica em módulos de `src/`, separados da interface, e os testes em `tests/`. Os dados pessoais dos recursos que exigem persistência usam armazenamento local do navegador. A concordância possui API FastAPI e índice local em `backend/`.
 
 As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do código está em [LICENSE](LICENSE). O fluxo em `.github/workflows/ci.yml` executa testes e build em pushes e pull requests.
+
+## Código e roteiro de estudo
+
+Como preservar a referência original de um versículo após normalizar o texto para a busca? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
