@@ -1,6 +1,7 @@
 import gzip
 import re
 import unicodedata
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -67,6 +68,33 @@ CATALOGS = {
     for corpus, index in INDEXES.items()
 }
 
+def partition_index(index):
+    books = defaultdict(list)
+    testaments = defaultdict(list)
+    for row in index:
+        entry = row[0]
+        books[entry.book].append(row)
+        testaments[entry.testament].append(row)
+    return (
+        {book: tuple(rows) for book, rows in books.items()},
+        {testament: tuple(rows) for testament, rows in testaments.items()},
+    )
+
+
+PARTITIONS = {corpus: partition_index(index) for corpus, index in INDEXES.items()}
+
+
+def search_candidates(corpus: Corpus, book: str, testament: str):
+    if book or testament:
+        by_book, by_testament = PARTITIONS[corpus]
+        if book:
+            rows = by_book.get(book, ())
+            if rows and testament and rows[0][0].testament != testament:
+                return ()
+            return rows
+        return by_testament.get(testament, ())
+    return INDEXES[corpus]
+
 
 def search(query: str, mode: str, book: str = "", testament: str = "", corpus: Corpus = "bible", page: int = 1, limit: int = 30) -> dict:
     term = normalize(query)
@@ -77,9 +105,7 @@ def search(query: str, mode: str, book: str = "", testament: str = "", corpus: C
     offset = (page - 1) * limit
     rows = []
     matches = occurrences = 0
-    for entry, text, reference in INDEXES[corpus]:
-        if (book and book != entry.book) or (testament and testament != entry.testament):
-            continue
+    for entry, text, reference in search_candidates(corpus, book, testament):
         counts = [len(pattern.findall(text)) for pattern in patterns]
         matches_text = all(counts)
         reference_match = reference == term or reference.startswith(term + " ")
