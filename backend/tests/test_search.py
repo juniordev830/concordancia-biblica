@@ -38,6 +38,31 @@ class SearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows["occurrences"], 0)
         self.assertEqual(search("nova aliança", "expression", testament="NT", corpus="summaries")["matches"], 0)
 
+    async def test_filtered_pages_keep_original_order_and_totals(self):
+        unfiltered = search("João 15", "words", limit=100)
+        expected = [row for row in unfiltered["rows"] if row["book"] == "João"]
+        found = search("João 15", "words", book="João", testament="NT", page=2, limit=3)
+        self.assertEqual(found["rows"], expected[3:6])
+        self.assertEqual(found["matches"], len(expected))
+        self.assertEqual(found["occurrences"], sum(row["occurrences"] for row in expected))
+        self.assertEqual(
+            search("João 15", "words", book="João", testament="AT"),
+            {"rows": [], "matches": 0, "occurrences": 0},
+        )
+
+    async def test_testament_partition_retains_both_corpora(self):
+        for corpus in ("bible", "summaries"):
+            query = "nova aliança"
+            all_results = search(query, "expression", corpus=corpus, limit=100)
+            self.assertEqual(len(all_results["rows"]), all_results["matches"])
+            for testament in ("AT", "NT"):
+                with self.subTest(corpus=corpus, testament=testament):
+                    expected = [row for row in all_results["rows"] if row["testament"] == testament]
+                    actual = search(query, "expression", testament=testament, corpus=corpus, limit=100)
+                    self.assertEqual(actual["rows"], expected)
+                    self.assertEqual(actual["matches"], len(expected))
+                    self.assertEqual(actual["occurrences"], sum(row["occurrences"] for row in expected))
+
     async def test_search_validation(self):
         for params in ({}, {"q": "++"}, {"q": "fé", "mode": "invalid"}, {"q": "fé", "book": "Inventado"}, {"q": "fé", "limit": 101}):
             with self.subTest(params=params):
