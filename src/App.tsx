@@ -31,7 +31,9 @@ export default function App() {
   }, [catalogAttempt, criteria.corpus]);
   useEffect(() => () => request.current?.abort(), []);
 
-  async function run(input: Criteria, targetPage = 1) {
+  async function run(input: Criteria, targetPage?: number) {
+    const isNewSearch = targetPage === undefined;
+    const requestedPage = targetPage ?? 1;
     const cleaned = { ...input, q: input.q.trim() };
     if (!cleaned.q) {
       setIssue('Digite uma palavra, expressão ou referência.');
@@ -42,14 +44,14 @@ export default function App() {
     request.current = controller;
     setPending(true);
     setIssue('');
-    if (targetPage === 1) setResults(undefined);
+    if (isNewSearch) setResults(undefined);
     try {
-      const data = await getJson<Matches>(searchUrl(cleaned, targetPage), controller.signal);
+      const data = await getJson<Matches>(searchUrl(cleaned, requestedPage), controller.signal);
       if (controller.signal.aborted) return;
       setResults(data);
-      setPage(targetPage);
+      setPage(requestedPage);
       setLastSearch(cleaned);
-      if (targetPage === 1) setHistory(previous => recentQueries(previous, cleaned));
+      if (isNewSearch) setHistory(previous => recentQueries(previous, cleaned));
     } catch (cause) {
       if (!controller.signal.aborted) setIssue(cause instanceof Error && typeof cause.message === 'string' && !cause.message.includes('fetch') ? cause.message : apiError);
     } finally {
