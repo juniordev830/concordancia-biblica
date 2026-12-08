@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exportMatches, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from '../src/search.ts';
+import { describeSearch, exportMatches, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from '../src/search.ts';
 
 const search = { q: '  João & fé  ', mode: 'expression' as const, book: '', testament: 'NT', corpus: 'bible' as const };
 test('CSV inclui atribuição, aspas escapadas e campos textuais seguros', () => {
@@ -27,4 +27,11 @@ test('histórico evita duplicatas e guarda as últimas doze consultas', () => {
   const history = Array.from({ length: 14 }, (_, index) => ({ ...search, q: String(index) }));
   assert.equal(recentQueries(history, search).length, 12);
   assert.deepEqual(recentQueries([search], { ...search, q: search.q.trim() }), [{ ...search, q: search.q.trim() }]);
+});
+
+test('descrição da consulta mostra termo, índice e filtros aplicados', () => {
+  assert.equal(describeSearch(search), 'João & fé · Bíblia Livre · expressão exata · Novo Testamento');
+  assert.equal(describeSearch({ ...search, book: 'Livro fictício', corpus: 'summaries', mode: 'words' }),
+    'João & fé · Resumos originais · todas as palavras · Novo Testamento · Livro fictício');
+  assert.equal(describeSearch({ ...search, testament: '' }), 'João & fé · Bíblia Livre · expressão exata');
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { exportMatches, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
+import { describeSearch, exportMatches, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
 import type { Catalog, Corpus, Criteria, Match, Matches } from './search.ts';
 import { useLocalState } from './storage.ts';
 
@@ -44,7 +44,6 @@ export default function App() {
     request.current = controller;
     setPending(true);
     setIssue('');
-    if (isNewSearch) setResults(undefined);
     try {
       const data = await getJson<Matches>(searchUrl(cleaned, requestedPage), controller.signal);
       if (controller.signal.aborted) return;
@@ -105,6 +104,7 @@ export default function App() {
       </section>
       <section className="panel stack" id="resultados" tabIndex={-1}>
         <h2>Resultados</h2>
+        {results && lastSearch && <p className="muted">Consulta exibida: {describeSearch(lastSearch)}</p>}
         <p className="muted" role="status">{pending ? 'Pesquisando…' : results ? results.matches + ' referência(s) · ' + results.occurrences + ' ocorrência(s) no índice consultado' : 'Faça uma pesquisa para ver as referências.'}</p>
         {results?.matches === 0 && <p>Nenhum resultado. Experimente outra palavra ou retire um filtro.</p>}
         {results && results.rows.length > 0 && <button disabled={pending} onClick={downloadPage}>Baixar página em CSV</button>}
