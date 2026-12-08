@@ -47,6 +47,16 @@ function parseSavedList<T>(raw: string, isEntry: (value: unknown) => value is T)
 export const parseSavedHistory = (raw: string) => parseSavedList(raw, isCriteria);
 export const parseSavedFavorites = (raw: string) => parseSavedList(raw, isMatch);
 
+export function describeSearch(criteria: Criteria): string {
+  return [
+    criteria.q.trim(),
+    criteria.corpus === 'bible' ? 'Bíblia Livre' : 'Resumos originais',
+    criteria.mode === 'expression' ? 'expressão exata' : 'todas as palavras',
+    criteria.testament === 'AT' ? 'Antigo Testamento' : criteria.testament === 'NT' ? 'Novo Testamento' : '',
+    criteria.book,
+  ].filter(Boolean).join(' · ');
+}
+
 export function searchUrl(criteria: Criteria, page = 1) {
   return '/api/search?' + new URLSearchParams({ ...criteria, q: criteria.q.trim(), page: String(page), limit: String(pageSize) }).toString();
 }
