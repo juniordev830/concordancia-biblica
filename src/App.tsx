@@ -3,12 +3,13 @@ import { describeSearch, exportMatches, getJson, pageSize, parseSavedFavorites, 
 import type { Catalog, Corpus, Criteria, Match, Matches } from './search.ts';
 import { useLocalState } from './storage.ts';
 
+type CatalogState = { corpus: Corpus; data?: Catalog; error?: true };
+
 const initial: Criteria = { q: '', mode: 'words', book: '', testament: '', corpus: 'bible' };
 
 export default function App() {
   const [criteria, setCriteria] = useState(initial);
-  const [catalog, setCatalog] = useState<Catalog>();
-  const [catalogIssue, setCatalogIssue] = useState(false);
+  const [catalogState, setCatalogState] = useState<CatalogState>();
   const [catalogAttempt, retryCatalog] = useState(0);
   const [results, setResults] = useState<Matches>();
   const [page, setPage] = useState(1);
@@ -18,14 +19,21 @@ export default function App() {
   const [history, setHistory, historyError] = useLocalState<Criteria[]>('concordancia-historico-v2', [], parseSavedHistory);
   const [favorites, setFavorites, favoriteError] = useLocalState<Match[]>('concordancia-favoritos-v2', [], parseSavedFavorites);
   const request = useRef<AbortController>(null);
+  const activeCatalog = catalogState?.corpus === criteria.corpus ? catalogState : undefined;
+  const catalog = activeCatalog?.data;
+  const catalogIssue = activeCatalog?.error;
   const bookOptions = catalog?.books.filter(item => !criteria.testament || item.testament === criteria.testament) ?? [];
+  const showSavedBook = criteria.book && !bookOptions.some(item => item.book === criteria.book);
   const apiError = 'Não foi possível consultar o servidor. Confirme se a API está rodando.';
 
   useEffect(() => {
     const controller = new AbortController();
-    setCatalogIssue(false);
-    getJson<Catalog>('/api/catalog?corpus=' + criteria.corpus, controller.signal).then(setCatalog).catch(() => {
-      if (!controller.signal.aborted) setCatalogIssue(true);
+    const corpus = criteria.corpus;
+    setCatalogState({ corpus });
+    getJson<Catalog>('/api/catalog?corpus=' + corpus, controller.signal).then(data => {
+      if (!controller.signal.aborted) setCatalogState({ corpus, data });
+    }).catch(() => {
+      if (!controller.signal.aborted) setCatalogState({ corpus, error: true });
     });
     return () => controller.abort();
   }, [catalogAttempt, criteria.corpus]);
@@ -82,7 +90,6 @@ export default function App() {
           <label>Palavra, expressão ou referência<input required type="search" maxLength={120} placeholder="Ex.: oração ou João 15" value={criteria.q} onChange={event => setCriteria({ ...criteria, q: event.target.value })} /></label>
           <label>Índice<select value={criteria.corpus} onChange={event => {
             setCriteria({ ...criteria, corpus: event.target.value as Corpus, book: '' });
-            setCatalog(undefined);
           }}><option value="bible">Bíblia Livre</option><option value="summaries">Resumos originais</option></select></label>
           <div className="three collapse">
             <label>Modo<select value={criteria.mode} onChange={event => setCriteria({ ...criteria, mode: event.target.value as Criteria['mode'] })}>
@@ -92,12 +99,14 @@ export default function App() {
               <option value="">Ambos</option><option value="AT">Antigo</option><option value="NT">Novo</option>
             </select></label>
             <label>Livro<select value={criteria.book} onChange={event => setCriteria({ ...criteria, book: event.target.value })}>
-              <option value="">Todos do índice</option>{bookOptions.map(item => <option key={item.book}>{item.book}</option>)}
+              <option value="">Todos do índice</option>
+              {showSavedBook && <option value={criteria.book}>{criteria.book}</option>}
+              {bookOptions.map(item => <option key={item.book}>{item.book}</option>)}
             </select></label>
           </div>
           <button className="primary">{pending ? 'Pesquisar novamente' : 'Pesquisar'}</button>
         </form>
-        <p className="muted">{catalog ? catalog.entries.toLocaleString('pt-BR') + (criteria.corpus === 'bible' ? ' versículos no índice.' : ' resumos didáticos no índice.') : 'Carregando informações do índice.'}</p>
+        {!catalogIssue && <p className="muted">{catalog ? catalog.entries.toLocaleString('pt-BR') + (criteria.corpus === 'bible' ? ' versículos no índice.' : ' resumos didáticos no índice.') : 'Carregando informações do índice.'}</p>}
         <small>Texto bíblico: <a href="https://ebible.org/find/details.php?id=porbr2018">Bíblia Livre (BLIVRE)</a> · © 2018 Diego Santos, Mario Sérgio e Marco Teles · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small>
         {catalogIssue && <div className="row"><p role="alert" className="error">Catálogo indisponível.</p><button onClick={() => retryCatalog(catalogAttempt + 1)}>Recarregar catálogo</button></div>}
         {(issue || historyError || favoriteError) && <p role="alert" className="error">{issue || historyError || favoriteError}</p>}
