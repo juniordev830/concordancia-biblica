@@ -20,6 +20,15 @@ npm test
 npm run build
 ```
 
+Para repetir opcionalmente o teste de paginação no Chromium (sem alterar as
+dependências registradas), depois do build:
+
+```bash
+npm install --no-save --package-lock=false playwright-core@1.65.1
+# Informe o caminho de um binário Chromium já instalado.
+CHROMIUM_PATH=/caminho/para/chromium node tests/browser/pagination.mjs
+```
+
 ## API Python
 
 Em outro terminal, a partir da pasta do projeto:
@@ -37,7 +46,7 @@ A documentação da API está em http://127.0.0.1:8000/docs. Em desenvolvimento,
 
 ## Exemplo de uso
 
-Pesquise “oração” ou “João 15:8” e filtre por testamento ou livro. Escolha também o índice de resumos originais.
+Pesquise “oração” ou “João 15:8” e filtre por testamento ou livro. Escolha também o índice de resumos originais. Nos resultados paginados, use **Primeira página** ou **Última página** para ir direto às extremidades sem refazer a busca.
 
 ## Limitações
 
