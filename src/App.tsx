@@ -22,6 +22,7 @@ export default function App() {
   const activeCatalog = catalogState?.corpus === criteria.corpus ? catalogState : undefined;
   const catalog = activeCatalog?.data;
   const catalogIssue = activeCatalog?.error;
+  const totalPages = results ? Math.ceil(results.matches / pageSize) : 0;
   const bookOptions = catalog?.books.filter(item => !criteria.testament || item.testament === criteria.testament) ?? [];
   const showSavedBook = criteria.book && !bookOptions.some(item => item.book === criteria.book);
   const apiError = 'Não foi possível consultar o servidor. Confirme se a API está rodando.';
@@ -121,10 +122,12 @@ export default function App() {
           <div className="row between"><h3>{entry.reference}</h3><button aria-pressed={isFavorite(entry)} onClick={() => favorite(entry)}>Favorito</button></div>
           <p>{entry.text}</p><small>{entry.match === 'reference' ? 'Correspondência na referência' : entry.occurrences + ' ocorrência(s) neste resultado'}</small>
         </li>)}</ul>
-        {results && lastSearch && results.matches > pageSize && <nav className="row" aria-label="Paginação de resultados">
+        {lastSearch && totalPages > 1 && <nav className="row" aria-label="Paginação de resultados">
+          <button type="button" disabled={pending || page === 1} onClick={() => void run(lastSearch, 1)}>Primeira página</button>
           <button disabled={pending || page === 1} onClick={() => void run(lastSearch, page - 1)}>Anterior</button>
-          <span>Página {page} de {Math.ceil(results.matches / pageSize)}</span>
-          <button disabled={pending || page * pageSize >= results.matches} onClick={() => void run(lastSearch, page + 1)}>Próxima</button>
+          <span>Página {page} de {totalPages}</span>
+          <button disabled={pending || page >= totalPages} onClick={() => void run(lastSearch, page + 1)}>Próxima</button>
+          <button type="button" disabled={pending || page >= totalPages} onClick={() => void run(lastSearch, totalPages)}>Última página</button>
         </nav>}
       </section>
     </div>
