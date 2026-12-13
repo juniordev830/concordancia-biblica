@@ -48,6 +48,10 @@ A documentação da API está em http://127.0.0.1:8000/docs. Em desenvolvimento,
 
 Pesquise “oração” ou “João 15:8” e filtre por testamento ou livro. Escolha também o índice de resumos originais. Nos resultados paginados, use **Primeira página** ou **Última página** para ir direto às extremidades sem refazer a busca.
 
+Em **Favoritos**, procure por palavras do texto ou da referência. O filtro
+ignora maiúsculas e acentos e não altera a lista salva nem a pesquisa principal.
+Apague o termo para ver a lista completa.
+
 ## Limitações
 
 As ocorrências contam termos normalizados na edição e consulta selecionadas. A busca não faz análise morfológica.

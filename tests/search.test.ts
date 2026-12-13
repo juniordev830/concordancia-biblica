@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeSearch, exportMatches, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from '../src/search.ts';
+import { filterFavorites, describeSearch, exportMatches, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from '../src/search.ts';
+
+import type { Match } from '../src/search.ts';
 
 const search = { q: '  João & fé  ', mode: 'expression' as const, book: '', testament: 'NT', corpus: 'bible' as const };
 test('CSV inclui atribuição, aspas escapadas e campos textuais seguros', () => {
@@ -34,4 +36,16 @@ test('descrição da consulta mostra termo, índice e filtros aplicados', () => 
   assert.equal(describeSearch({ ...search, book: 'Livro fictício', corpus: 'summaries', mode: 'words' }),
     'João & fé · Resumos originais · todas as palavras · Novo Testamento · Livro fictício');
   assert.equal(describeSearch({ ...search, testament: '' }), 'João & fé · Bíblia Livre · expressão exata');
+});
+
+test('filtra favoritos por referência e texto, sem alterar a lista original', () => {
+  const favorites: Match[] = [
+    { id: '1', book: 'João', reference: 'João 15:8', testament: 'NT', text: 'Fruto da fé.', occurrences: 1, match: 'text' },
+    { id: '2', book: 'Atos', reference: 'Atos 1:1', testament: 'NT', text: 'Palavras de fé.', occurrences: 1, match: 'text' },
+  ];
+  assert.deepEqual(filterFavorites(favorites, '  JOAO   fe '), [favorites[0]]);
+  assert.deepEqual(filterFavorites(favorites, '15:8'), [favorites[0]]);
+  assert.deepEqual(filterFavorites(favorites, 'não consta'), []);
+  assert.deepEqual(filterFavorites(favorites, '  '), favorites);
+  assert.equal(favorites.length, 2);
 });

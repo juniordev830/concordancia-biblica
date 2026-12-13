@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { describeSearch, exportMatches, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
+import { describeSearch, exportMatches, filterFavorites, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
 import type { Catalog, Corpus, Criteria, Match, Matches } from './search.ts';
 import { useLocalState } from './storage.ts';
 
@@ -18,6 +18,8 @@ export default function App() {
   const [issue, setIssue] = useState('');
   const [history, setHistory, historyError] = useLocalState<Criteria[]>('concordancia-historico-v2', [], parseSavedHistory);
   const [favorites, setFavorites, favoriteError] = useLocalState<Match[]>('concordancia-favoritos-v2', [], parseSavedFavorites);
+  const [favoriteQuery, setFavoriteQuery] = useState('');
+  const visibleFavorites = filterFavorites(favorites, favoriteQuery);
   const request = useRef<AbortController>(null);
   const activeCatalog = catalogState?.corpus === criteria.corpus ? catalogState : undefined;
   const catalog = activeCatalog?.data;
@@ -135,7 +137,14 @@ export default function App() {
       <section className="panel stack" id="favoritos" tabIndex={-1}>
         <h2>Favoritos</h2>
         {!favorites.length && <p className="muted">Marque uma referência para consultá-la depois.</p>}
-        <ul className="list">{favorites.map(entry => <li className="subtle" key={entry.id}><details>
+        {favorites.length > 0 && <>
+          <label>Buscar nos favoritos<input type="search" maxLength={120} value={favoriteQuery}
+            onChange={event => setFavoriteQuery(event.target.value)} /></label>
+          {favoriteQuery.trim() && <p className="muted" role="status">{visibleFavorites.length === 0
+            ? 'Nenhum favorito corresponde à busca.'
+            : visibleFavorites.length + ' de ' + favorites.length + ' favorito(s).'}</p>}
+        </>}
+        <ul className="list">{visibleFavorites.map(entry => <li className="subtle" key={entry.id}><details>
           <summary>{entry.reference}</summary><p>{entry.text}</p>
           <button className="quiet" onClick={() => favorite(entry)}>Remover favorito</button>
         </details></li>)}</ul>
