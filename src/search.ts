@@ -47,6 +47,18 @@ function parseSavedList<T>(raw: string, isEntry: (value: unknown) => value is T)
 export const parseSavedHistory = (raw: string) => parseSavedList(raw, isCriteria);
 export const parseSavedFavorites = (raw: string) => parseSavedList(raw, isMatch);
 
+function normalizeFavoriteText(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+export function filterFavorites(favorites: Match[], query: string): Match[] {
+  const terms = normalizeFavoriteText(query).trim().split(/\s+/u).filter(Boolean);
+  return terms.length ? favorites.filter(entry => {
+    const text = normalizeFavoriteText(entry.reference + ' ' + entry.text);
+    return terms.every(term => text.includes(term));
+  }) : favorites;
+}
+
 export function describeSearch(criteria: Criteria): string {
   return [
     criteria.q.trim(),

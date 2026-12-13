@@ -36,7 +36,7 @@ try {
   });
 
   await page.goto(origin);
-  const termo = page.getByRole('searchbox');
+  const termo = page.getByRole('searchbox', { name: 'Palavra, expressão ou referência' });
   await termo.fill('consulta confirmada');
   await page.getByRole('button', { name: 'Pesquisar', exact: true }).click();
   await page.getByText('Página 1 de 3').waitFor();
@@ -61,6 +61,28 @@ try {
   assert(await primeira.isDisabled());
   assert.equal(queries.at(-1).get('page'), '1');
   assert.equal(await termo.inputValue(), 'rascunho não enviado');
+  const favorites = page.locator('#favoritos');
+  const favoriteButton = page.getByRole('button', { name: 'Favorito', exact: true });
+  await favoriteButton.click();
+  await page.getByRole('button', { name: 'Próxima', exact: true }).click();
+  await page.getByText('Página 2 de 3').waitFor();
+  await favoriteButton.click();
+  const filter = favorites.getByRole('searchbox', { name: 'Buscar nos favoritos' });
+  const requestCount = queries.length;
+  await filter.fill('REFERENCIA 1');
+  await favorites.getByText('1 de 2 favorito(s).', { exact: true }).waitFor();
+  assert(await favorites.getByText('Referência 1', { exact: true }).isVisible());
+  assert.equal(await favorites.getByText('Referência 2', { exact: true }).count(), 0);
+  assert(await page.getByText('Página 2 de 3').isVisible());
+  assert.equal(queries.length, requestCount);
+  await filter.fill('sem correspondência');
+  await favorites.getByText('Nenhum favorito corresponde à busca.').waitFor();
+  await filter.fill('');
+  assert(await favorites.getByText('Referência 2', { exact: true }).isVisible());
+  await page.reload();
+  assert(await favorites.getByText('Referência 1', { exact: true }).isVisible());
+  assert(await favorites.getByText('Referência 2', { exact: true }).isVisible());
+  console.log('Favoritos: filtro no navegador preserva lista salva e busca principal.');
   console.log('Paginação: saltos, limites, consulta confirmada e recuperação de erro verificados.');
 } finally {
   try { await browser?.close(); } finally { await web.close(); }
