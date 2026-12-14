@@ -5,25 +5,32 @@ export function useLocalState<T>(key: string, fallback: T, decode: (raw: string)
   const [initial] = useState(() => {
     try {
       const raw = localStorage.getItem(key);
-      return { value: raw === null ? fallback : decode(raw), error: '', persisted: raw !== null };
+      return { value: raw === null ? fallback : decode(raw), error: '', raw };
     } catch {
       return {
         value: fallback,
+        raw: null,
         error: 'Não foi possível abrir os dados locais. Os registros originais serão preservados e as alterações ficarão nesta sessão.',
       };
     }
   });
   const [state, setState] = useState(initial.value);
-  const lastSaved = useRef<{ key: string; value: T } | null>(
-    initial.persisted ? { key, value: initial.value } : null,
-  );
+  const lastSaved = useRef({ key, value: initial.value, raw: initial.raw });
+  const conflict = useRef(false);
   const [error, setError] = useState(initial.error);
   useEffect(() => {
-    if (initial.error) return;
-    if (lastSaved.current?.key === key && Object.is(lastSaved.current.value, state)) return;
+    if (initial.error || conflict.current) return;
+    if (lastSaved.current.key === key && Object.is(lastSaved.current.value, state)) return;
     try {
-      localStorage.setItem(key, JSON.stringify(state));
-      lastSaved.current = { key, value: state };
+      // Do not replace a newer snapshot using stale state from this tab.
+      if (lastSaved.current.key !== key || localStorage.getItem(key) !== lastSaved.current.raw) {
+        conflict.current = true;
+        setError('Outra aba alterou estes dados locais. As mudanças desta aba ficam nesta sessão e se perdem ao recarregar.');
+        return;
+      }
+      const raw = JSON.stringify(state);
+      localStorage.setItem(key, raw);
+      lastSaved.current = { key, value: state, raw };
       setError('');
     } catch {
       setError('O navegador impediu o armazenamento. As alterações podem se perder ao fechar a página.');

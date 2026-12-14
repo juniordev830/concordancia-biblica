@@ -67,3 +67,5 @@ As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do 
 Como preservar a referência original de um versículo após normalizar o texto para a busca? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+Se outra aba salvar favoritos ou buscas recentes, uma aba desatualizada não sobrescreve os dados salvos. Ela avisa que novas alterações ficam apenas na sessão; recarregue para abrir a versão salva. A checagem não coordena gravações exatamente simultâneas.
