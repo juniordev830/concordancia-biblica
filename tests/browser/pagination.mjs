@@ -15,7 +15,8 @@ try {
     executablePath: process.env.CHROMIUM_PATH, headless: true,
     args: ['--disable-background-networking', '--no-proxy-server'],
   });
-  const page = await browser.newPage({ serviceWorkers: 'block' });
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const page = await context.newPage();
   page.setDefaultTimeout(3000);
   const queries = [];
   let failFirstPage = false;
@@ -82,6 +83,27 @@ try {
   await page.reload();
   assert(await favorites.getByText('Referência 1', { exact: true }).isVisible());
   assert(await favorites.getByText('Referência 2', { exact: true }).isVisible());
+  const otherTab = await page.context().newPage();
+  await otherTab.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    return url.pathname === '/api/catalog'
+      ? route.fulfill({ json: { entries: 90, books: [] } }) : route.continue();
+  });
+  await otherTab.goto(origin);
+  const otherFavorites = otherTab.locator('#favoritos');
+  await otherFavorites.getByText('Referência 1', { exact: true }).click();
+  await otherFavorites.getByRole('button', { name: 'Remover favorito' }).click();
+  await otherTab.waitForFunction(() => {
+    const entries = JSON.parse(localStorage.getItem('concordancia-favoritos-v2'));
+    return entries.length === 1 && entries[0].id === 'item-2';
+  });
+  await favorites.getByText('Referência 2', { exact: true }).click();
+  await favorites.getByRole('button', { name: 'Remover favorito' }).click();
+  await page.getByRole('alert').filter({ hasText: 'Outra aba alterou estes dados locais' }).waitFor();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('concordancia-favoritos-v2')));
+  assert.deepEqual(stored.map(entry => entry.id), ['item-2']);
+  await otherTab.close();
   console.log('Favoritos: filtro no navegador preserva lista salva e busca principal.');
   console.log('Paginação: saltos, limites, consulta confirmada e recuperação de erro verificados.');
 } finally {
