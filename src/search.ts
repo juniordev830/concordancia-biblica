@@ -69,6 +69,14 @@ export function describeSearch(criteria: Criteria): string {
   ].filter(Boolean).join(' · ');
 }
 
+export function filterHistory(history: Criteria[], query: string): Criteria[] {
+  const terms = normalizeFavoriteText(query).trim().split(/\s+/u).filter(Boolean);
+  return terms.length ? history.filter(entry => {
+    const description = normalizeFavoriteText(describeSearch(entry));
+    return terms.every(term => description.includes(term));
+  }) : history;
+}
+
 export function searchUrl(criteria: Criteria, page = 1) {
   return '/api/search?' + new URLSearchParams({ ...criteria, q: criteria.q.trim(), page: String(page), limit: String(pageSize) }).toString();
 }
