@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterFavorites, describeSearch, exportMatches, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from '../src/search.ts';
+import { filterFavorites, filterHistory, describeSearch, exportMatches, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from '../src/search.ts';
 
 import type { Match } from '../src/search.ts';
 
@@ -48,4 +48,14 @@ test('filtra favoritos por referência e texto, sem alterar a lista original', (
   assert.deepEqual(filterFavorites(favorites, 'não consta'), []);
   assert.deepEqual(filterFavorites(favorites, '  '), favorites);
   assert.equal(favorites.length, 2);
+});
+
+test('filtra buscas recentes pelo texto e pelos critérios, sem alterar o histórico', () => {
+  const other = { ...search, q: 'Oração', corpus: 'summaries' as const, book: 'Atos' };
+  const history = [search, other];
+  assert.deepEqual(filterHistory(history, 'novo  JOAO EXATA'), [search]);
+  assert.deepEqual(filterHistory(history, 'ORACAO originais atos'), [other]);
+  assert.deepEqual(filterHistory(history, 'JOAO originais'), []);
+  assert.equal(filterHistory(history, ' '), history);
+  assert.deepEqual(history, [search, other]);
 });

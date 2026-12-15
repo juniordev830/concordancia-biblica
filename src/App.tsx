@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { describeSearch, exportMatches, filterFavorites, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
+import { describeSearch, exportMatches, filterFavorites, filterHistory, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
 import type { Catalog, Corpus, Criteria, Match, Matches } from './search.ts';
 import { useLocalState } from './storage.ts';
 
@@ -19,6 +19,8 @@ export default function App() {
   const [history, setHistory, historyError] = useLocalState<Criteria[]>('concordancia-historico-v2', [], parseSavedHistory);
   const [favorites, setFavorites, favoriteError] = useLocalState<Match[]>('concordancia-favoritos-v2', [], parseSavedFavorites);
   const [favoriteQuery, setFavoriteQuery] = useState('');
+  const [historyQuery, setHistoryQuery] = useState('');
+  const visibleHistory = filterHistory(history, historyQuery);
   const visibleFavorites = filterFavorites(favorites, favoriteQuery);
   const request = useRef<AbortController>(null);
   const activeCatalog = catalogState?.corpus === criteria.corpus ? catalogState : undefined;
@@ -152,11 +154,18 @@ export default function App() {
       <section className="panel stack" id="buscas" tabIndex={-1}>
         <h2>Buscas recentes</h2>
         {!history.length && <p className="muted">Suas últimas buscas ficam neste navegador.</p>}
-        <ul className="list">{history.map(item => <li key={searchUrl(item)}><button className="selection" onClick={() => {
+        {history.length > 0 && <>
+          <label>Filtrar buscas recentes<input type="search" maxLength={120} value={historyQuery}
+            onChange={event => setHistoryQuery(event.target.value)} /></label>
+          {historyQuery.trim() && <p className="muted" role="status">{visibleHistory.length === 0
+            ? 'Nenhuma busca recente corresponde ao filtro.'
+            : visibleHistory.length + ' de ' + history.length + ' busca(s) recente(s).'}</p>}
+        </>}
+        <ul className="list">{visibleHistory.map(item => <li key={searchUrl(item)}><button className="selection" onClick={() => {
           setCriteria(item);
           void run(item);
         }}>{item.q}{item.book ? ' · ' + item.book : item.testament ? ' · ' + item.testament : ''} · {item.mode === 'words' ? 'palavras' : 'expressão'} · {item.corpus === 'bible' ? 'Bíblia Livre' : 'resumos'}</button></li>)}</ul>
-        {history.length > 0 && <button className="quiet" onClick={() => setHistory([])}>Limpar histórico</button>}
+        {history.length > 0 && <button className="quiet" onClick={() => { setHistory([]); setHistoryQuery(''); }}>Limpar todo o histórico</button>}
         <a href="/docs">Documentação da API</a>
       </section>
     </aside>

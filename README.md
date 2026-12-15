@@ -52,6 +52,12 @@ Em **Favoritos**, procure por palavras do texto ou da referência. O filtro
 ignora maiúsculas e acentos e não altera a lista salva nem a pesquisa principal.
 Apague o termo para ver a lista completa.
 
+Em **Buscas recentes**, filtre as últimas consultas por texto e critérios,
+como `João expressão` ou `resumos Atos`. O filtro ignora caixa e acentos,
+não apaga itens e não dispara uma consulta. Selecione um resultado para
+refazer a busca original. **Limpar todo o histórico** apaga a lista salva,
+mesmo quando um filtro está ativo.
+
 ## Limitações
 
 As ocorrências contam termos normalizados na edição e consulta selecionadas. A busca não faz análise morfológica.
