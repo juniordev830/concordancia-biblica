@@ -123,7 +123,7 @@ export default function App() {
         {results?.matches === 0 && <p>Nenhum resultado. Experimente outra palavra ou retire um filtro.</p>}
         {results && results.rows.length > 0 && <button disabled={pending} onClick={downloadPage}>Baixar página em CSV</button>}
         <ul className="list">{results?.rows.map(entry => <li className="subtle stack" key={entry.id}>
-          <div className="row between"><h3>{entry.reference}</h3><button aria-pressed={isFavorite(entry)} onClick={() => favorite(entry)}>Favorito</button></div>
+          <div className="row between"><h3>{entry.reference}</h3><button aria-label={`Favorito: ${entry.reference}`} aria-pressed={isFavorite(entry)} onClick={() => favorite(entry)}>Favorito</button></div>
           <p>{entry.text}</p><small>{entry.match === 'reference' ? 'Correspondência na referência' : entry.occurrences + ' ocorrência(s) neste resultado'}</small>
         </li>)}</ul>
         {lastSearch && totalPages > 1 && <nav className="row" aria-label="Paginação de resultados">
@@ -148,7 +148,7 @@ export default function App() {
         </>}
         <ul className="list">{visibleFavorites.map(entry => <li className="subtle" key={entry.id}><details>
           <summary>{entry.reference}</summary><p>{entry.text}</p>
-          <button className="quiet" onClick={() => favorite(entry)}>Remover favorito</button>
+          <button className="quiet" aria-label={`Remover favorito: ${entry.reference}`} onClick={() => favorite(entry)}>Remover favorito</button>
         </details></li>)}</ul>
       </section>
       <section className="panel stack" id="buscas" tabIndex={-1}>
