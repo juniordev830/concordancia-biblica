@@ -70,6 +70,41 @@ As ocorrências contam termos normalizados na edição e consulta selecionadas. 
 
 A interface usa React e TypeScript, com Vite para desenvolvimento e build. A lógica do domínio fica em módulos de `src/`, separados da interface, e os testes em `tests/`. Os dados pessoais dos recursos que exigem persistência usam armazenamento local do navegador. A concordância possui API FastAPI e índice local em `backend/`.
 
+```mermaid
+flowchart TD
+    subgraph painel["Interface no navegador"]
+        app("Busca, filtros e favoritos<br/>src/App.tsx")
+        http("Pedidos e respostas JSON<br/>src/search.ts")
+        storage("Histórico e favoritos<br/>src/storage.ts · localStorage")
+        app -->|consulta API| http
+        app -->|salva só no navegador| storage
+    end
+    subgraph api["Servidor local"]
+        routes("Rotas de catálogo e busca<br/>backend/main.py · FastAPI")
+        index("Normalização e índices<br/>backend/search.py")
+        routes -->|filtra e pagina| index
+    end
+    subgraph data["Fontes no repositório"]
+        texto("Bíblia Livre<br/>backend/data/porbr2018_vpl.txt.gz")
+        resumo("Resumos originais<br/>backend/corpus.py")
+    end
+    http -->|/api · proxy Vite em desenvolvimento| routes
+    index -->|carrega Bíblia Livre| texto
+    index -->|carrega índice separado| resumo
+
+    classDef blue fill:#DCEBFA,stroke:#54779D,color:#172B41
+    classDef green fill:#DDF0E5,stroke:#51846D,color:#183A2B
+    classDef peach fill:#FBE8D7,stroke:#A37549,color:#462E1B
+    class app,http,storage blue
+    class routes,index green
+    class texto,resumo peach
+    style painel fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12,ry:12
+    style api fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12,ry:12
+    style data fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12,ry:12
+```
+
+A busca não consulta um serviço bíblico externo: o [índice Python](backend/search.py) lê as fontes no disco. A interface ainda exige a [API local](backend/main.py) para pesquisar. Favoritos e histórico ficam apenas no [armazenamento do navegador](src/storage.ts), sem sincronização entre dispositivos.
+
 As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do código está em [LICENSE](LICENSE). O fluxo em `.github/workflows/ci.yml` executa testes e build em pushes e pull requests.
 
 ## Código e roteiro de estudo
