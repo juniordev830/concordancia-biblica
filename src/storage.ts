@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
+const noLockWarning = 'Este navegador não oferece Web Locks. Os dados locais existentes serão preservados; favoritos e buscas alterados nesta sessão não serão gravados.';
+
 export function useLocalState<T>(key: string, fallback: T, decode: (raw: string) => T): [T, Dispatch<SetStateAction<T>>, string] {
   const [initial] = useState(() => {
     try {
@@ -17,9 +19,14 @@ export function useLocalState<T>(key: string, fallback: T, decode: (raw: string)
   const [state, setState] = useState(initial.value);
   const lastSaved = useRef({ key, value: initial.value, raw: initial.raw });
   const conflict = useRef(false);
-  const [error, setError] = useState(initial.error);
+  const [error, setError] = useState(initial.error || (!navigator.locks ? noLockWarning : ''));
   useEffect(() => {
     if (initial.error || conflict.current) return;
+    // Without a per-key lock a compare-and-write can overwrite another tab.
+    if (!navigator.locks) {
+      setError(noLockWarning);
+      return;
+    }
     if (lastSaved.current.key === key && Object.is(lastSaved.current.value, state)) return;
     let cancelled = false;
     function persist() {
@@ -37,8 +44,7 @@ export function useLocalState<T>(key: string, fallback: T, decode: (raw: string)
     }
     async function persistSafely() {
       try {
-        if (navigator.locks) await navigator.locks.request('concordancia:' + key, persist);
-        else persist();
+        await navigator.locks.request('concordancia:' + key, persist);
       } catch {
         if (!cancelled) setError('O navegador impediu o armazenamento. As alterações podem se perder ao fechar a página.');
       }

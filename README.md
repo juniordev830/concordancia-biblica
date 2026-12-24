@@ -82,7 +82,7 @@ flowchart TD
             http("Pedidos e respostas JSON<br/>src/search.ts")
             storage("Histórico e favoritos<br/>src/storage.ts · localStorage")
             app -->|"solicita catálogo e resultados"| http
-            app -->|"serializa gravação"| storage
+            app -->|"grava com Web Locks; sem ele, só em memória"| storage
         end
         subgraph api["Servidor local"]
             routes("Rotas de catálogo e busca<br/>backend/main.py · FastAPI")
@@ -113,7 +113,7 @@ flowchart TD
 
 No código: [interface](src/App.tsx), [cliente HTTP e exportação](src/search.ts), e [conjunto de resumos](backend/corpus.py).
 
-A busca não consulta um serviço bíblico externo: o [índice Python](backend/search.py) lê as fontes no disco. A interface ainda exige a [API local](backend/main.py) para pesquisar. Favoritos e histórico ficam apenas no [armazenamento do navegador](src/storage.ts), sem sincronização entre dispositivos. Em navegadores com Web Locks, a leitura da versão e a gravação são serializadas por chave. Se outra aba alterar a versão gravada, a aba desatualizada avisa e mantém suas mudanças só durante a sessão; recarregue antes de editar novamente. Sem Web Locks, a comparação de versões permanece ativa, mas não é atômica.
+A busca não consulta um serviço bíblico externo: o [índice Python](backend/search.py) lê as fontes no disco. A interface ainda exige a [API local](backend/main.py) para pesquisar. Favoritos e histórico ficam apenas no [armazenamento do navegador](src/storage.ts), sem sincronização entre dispositivos. Em navegadores com Web Locks, a leitura da versão e a gravação são serializadas por chave. Se outra aba alterar a versão gravada, a aba desatualizada avisa e mantém suas mudanças só durante a sessão; recarregue antes de editar novamente. Sem Web Locks, a aplicação preserva os dados gravados, avisa desde a abertura e permite alterações apenas na sessão atual, que se perdem ao recarregar. Esse comportamento evita a sobrescrita concorrente sem prometer persistência em navegadores incompatíveis.
 
 As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do código está em [LICENSE](LICENSE). O fluxo em `.github/workflows/ci.yml` executa testes e build em pushes e pull requests.
 
