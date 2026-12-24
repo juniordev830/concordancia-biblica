@@ -53,6 +53,31 @@ try {
   await b.locator('#favoritos summary').filter({hasText:'Registro A'}).waitFor();
   assert.deepEqual(await b.evaluate(key => JSON.parse(localStorage.getItem(key)), key), [first]);
   console.log('Web Locks: pending writer waits, detects stale snapshot and preserves winning record.');
+  // Simulate a browser without Web Locks: the existing saved records are readable,
+  // but edits and searches must not perform a non-atomic storage write.
+  const historyKey = 'concordancia-historico-v2';
+  const before = await b.evaluate(keys => keys.map(key => localStorage.getItem(key)), [key, historyKey]);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'locks', {value: undefined, configurable: true}));
+  const unsupported = await context.newPage();
+  unsupported.setDefaultTimeout(5000);
+  await unsupported.goto(origin);
+  await unsupported.locator('#favoritos summary').filter({hasText:'Registro A'}).waitFor();
+  await unsupported.getByRole('searchbox', {name:'Palavra, expressão ou referência'}).fill('Consulta temporária');
+  await unsupported.getByRole('button', {name:'Pesquisar',exact:true}).click();
+  const temporary = unsupported.getByRole('button', {name:'Favorito: Registro B'});
+  await temporary.waitFor();
+  await temporary.click();
+  await unsupported.locator('#favoritos summary').filter({hasText:'Registro B'}).waitFor();
+  await unsupported.locator('#buscas button').filter({hasText:'Consulta temporária'}).waitFor();
+  await unsupported.getByRole('alert').filter({hasText:'Web Locks'}).waitFor();
+  assert.deepEqual(await unsupported.evaluate(keys => keys.map(key => localStorage.getItem(key)), [key, historyKey]), before);
+  await unsupported.reload();
+  await unsupported.locator('#favoritos summary').filter({hasText:'Registro A'}).waitFor();
+  assert.equal(await unsupported.locator('#favoritos summary').filter({hasText:'Registro B'}).count(), 0);
+  assert.equal(await unsupported.locator('#buscas button').filter({hasText:'Consulta temporária'}).count(), 0);
+  assert.deepEqual(await unsupported.evaluate(keys => keys.map(key => localStorage.getItem(key)), [key, historyKey]), before);
+  console.log('Sem Web Locks: alterações temporárias não sobrescrevem favoritos ou histórico.');
+
 } finally {
   await browser?.close();
   await new Promise(resolve => web.httpServer.close(resolve));

@@ -114,7 +114,8 @@ export default function App() {
         {!catalogIssue && <p className="muted">{catalog ? catalog.entries.toLocaleString('pt-BR') + (criteria.corpus === 'bible' ? ' versículos no índice.' : ' resumos didáticos no índice.') : 'Carregando informações do índice.'}</p>}
         <small>Texto bíblico: <a href="https://ebible.org/find/details.php?id=porbr2018">Bíblia Livre (BLIVRE)</a> · © 2018 Diego Santos, Mario Sérgio e Marco Teles · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small>
         {catalogIssue && <div className="row"><p role="alert" className="error">Catálogo indisponível.</p><button onClick={() => retryCatalog(catalogAttempt + 1)}>Recarregar catálogo</button></div>}
-        {(issue || historyError || favoriteError) && <p role="alert" className="error">{issue || historyError || favoriteError}</p>}
+        {issue && <p role="alert" className="error">{issue}</p>}
+        {[...new Set([historyError, favoriteError].filter(Boolean))].map(message => <p role="alert" className="error" key={message}>{message}</p>)}
       </section>
       <section className="panel stack" id="resultados" tabIndex={-1}>
         <h2>Resultados</h2>
