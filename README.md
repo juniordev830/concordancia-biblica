@@ -32,6 +32,26 @@ node tests/browser/catalog.mjs
 node tests/browser/storage-lock.mjs
 ```
 
+## Pacote local de distribuição (candidato)
+
+Após `npm ci`, `npm test` e `npm run build`, execute com Python 3.12:
+
+```bash
+python scripts/package_local.py concordancia-local.zip
+```
+
+Extraia em uma pasta nova e siga o [guia de uso local](docs/USO_LOCAL.md)
+incluído como README. O pacote inclui somente a interface compilada, a API,
+o corpus original, as instruções e avisos de licença; não inclui ambientes
+virtuais, credenciais, Node.js, dependências Python instaladas nem dados
+de usuário. Depois de instalar as dependências Python, funciona sem rede.
+A montagem ZIP utiliza ordem, datas e permissões fixas; duas montagens
+do mesmo build geram bytes iguais. Isso não certifica igualdade entre
+sistemas operacionais ou versões de ferramentas diferentes. O arquivo
+SHA256SUMS permite conferir integridade, mas não é assinatura digital.
+O script usa um link físico atômico no mesmo diretório (requer sistema de arquivos local com suporte a hard links) e se recusa a substituir um pacote existente. Nenhuma publicação
+automática é realizada.
+
 ## API Python
 
 Em outro terminal, a partir da pasta do projeto:
@@ -93,6 +113,10 @@ flowchart TD
             texto("Bíblia Livre<br/>backend/data/porbr2018_vpl.txt.gz")
             resumo("Resumos originais<br/>backend/corpus.py")
         end
+        pacote("Pacote local ZIP<br/>scripts/package_local.py")
+        pacote -->|"inclui interface compilada"| app
+        pacote -->|"inclui API e requisitos"| routes
+        pacote -->|"inclui corpus e atribuição"| texto
         http -->|"consulta /api em JSON"| routes
         index -->|"carrega Bíblia Livre"| texto
         index -->|"carrega resumos separados"| resumo

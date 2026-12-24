@@ -21,6 +21,26 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify deterministic local distribution
+        run: |
+          python scripts/package_local.py "$RUNNER_TEMP/local-one.zip"
+          python scripts/package_local.py "$RUNNER_TEMP/local-two.zip"
+          cmp "$RUNNER_TEMP/local-one.zip" "$RUNNER_TEMP/local-two.zip"
+          mkdir "$RUNNER_TEMP/clean-release"
+          unzip -q "$RUNNER_TEMP/local-one.zip" -d "$RUNNER_TEMP/clean-release"
+          cd "$RUNNER_TEMP/clean-release"
+          sha256sum -c SHA256SUMS
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 18331 --no-access-log &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent http://127.0.0.1:18331/ -o frontend.html
+          grep -q 'Concordância bíblica' frontend.html
+          curl --fail --silent http://127.0.0.1:18331/api/catalog | .venv/bin/python -c 'import json,sys; data=json.load(sys.stdin); assert data["entries"] == 31102 and len(data["books"]) == 66'
   backend:
     runs-on: ubuntu-latest
     steps:
