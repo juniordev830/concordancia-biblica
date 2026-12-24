@@ -18,8 +18,14 @@ de sistemas operacionais. Pare o servidor com Ctrl+C. Não exponha à internet.
 Favoritos e histórico ficam no navegador; use sempre a mesma origem.
 Sem Web Locks ou quando outra aba alterou os dados, alterações da sessão
 não são persistidas e podem se perder. Este produto não tem sincronização,
-autenticação ou backup automático dos favoritos. Antes de trocar de
-navegador/perfil, preserve seus dados conforme os recursos do navegador.
+autenticação ou backup automático. Em cada seção (Favoritos e Buscas
+recentes), abra **Cópia local**, baixe seu JSON e guarde-o em local privado.
+Os arquivos não são criptografados e incluem a lista da sessão. Para
+restaurar, escolha o JSON correspondente e confirme a substituição somente
+daquela lista. O limite é 2 MB por arquivo, com até 10.000 favoritos ou
+12 buscas recentes; arquivos inválidos, Web Locks ausentes e conflitos
+de versões impedem a gravação. Exporte antes de substituir registros ou
+mudar de navegador/perfil. Nenhum desses arquivos é enviado à API.
 
 Consulte LICENSE, docs/FONTES.md e licenses/ para avisos e atribuições da
 Bíblia Livre (CC BY 4.0), DM Sans (OFL 1.1), React, React DOM, Scheduler e Vite

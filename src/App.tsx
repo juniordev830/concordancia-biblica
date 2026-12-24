@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { describeSearch, exportMatches, filterFavorites, filterHistory, getJson, pageSize, parseSavedFavorites, parseSavedHistory, recentQueries, searchUrl } from './search.ts';
 import type { Catalog, Corpus, Criteria, Match, Matches } from './search.ts';
 import { useLocalState } from './storage.ts';
+import { BackupPanel } from './BackupPanel.tsx';
 
 type CatalogState = { corpus: Corpus; data?: Catalog; error?: true };
 
@@ -16,8 +17,8 @@ export default function App() {
   const [lastSearch, setLastSearch] = useState<Criteria>();
   const [pending, setPending] = useState(false);
   const [issue, setIssue] = useState('');
-  const [history, setHistory, historyError] = useLocalState<Criteria[]>('concordancia-historico-v2', [], parseSavedHistory);
-  const [favorites, setFavorites, favoriteError] = useLocalState<Match[]>('concordancia-favoritos-v2', [], parseSavedFavorites);
+  const [history, setHistory, historyError, restoreHistory] = useLocalState<Criteria[]>('concordancia-historico-v2', [], parseSavedHistory);
+  const [favorites, setFavorites, favoriteError, restoreFavorites] = useLocalState<Match[]>('concordancia-favoritos-v2', [], parseSavedFavorites);
   const [favoriteQuery, setFavoriteQuery] = useState('');
   const [historyQuery, setHistoryQuery] = useState('');
   const visibleHistory = filterHistory(history, historyQuery);
@@ -139,6 +140,7 @@ export default function App() {
     <aside className="stack">
       <section className="panel stack" id="favoritos" tabIndex={-1}>
         <h2>Favoritos</h2>
+        <BackupPanel kind="favorites" entries={favorites} restore={restoreFavorites} />
         {!favorites.length && <p className="muted">Marque uma referência para consultá-la depois.</p>}
         {favorites.length > 0 && <>
           <label>Buscar nos favoritos<input type="search" maxLength={120} value={favoriteQuery}
@@ -154,6 +156,7 @@ export default function App() {
       </section>
       <section className="panel stack" id="buscas" tabIndex={-1}>
         <h2>Buscas recentes</h2>
+        <BackupPanel kind="history" entries={history} restore={restoreHistory} />
         {!history.length && <p className="muted">Suas últimas buscas ficam neste navegador.</p>}
         {history.length > 0 && <>
           <label>Filtrar buscas recentes<input type="search" maxLength={120} value={historyQuery}
