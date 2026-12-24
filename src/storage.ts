@@ -21,8 +21,10 @@ export function useLocalState<T>(key: string, fallback: T, decode: (raw: string)
   useEffect(() => {
     if (initial.error || conflict.current) return;
     if (lastSaved.current.key === key && Object.is(lastSaved.current.value, state)) return;
-    try {
-      // Do not replace a newer snapshot using stale state from this tab.
+    let cancelled = false;
+    function persist() {
+      if (cancelled || conflict.current) return;
+      // Check and write together while holding the same per-key lock across tabs.
       if (lastSaved.current.key !== key || localStorage.getItem(key) !== lastSaved.current.raw) {
         conflict.current = true;
         setError('Outra aba alterou estes dados locais. As mudanças desta aba ficam nesta sessão e se perdem ao recarregar.');
@@ -32,9 +34,17 @@ export function useLocalState<T>(key: string, fallback: T, decode: (raw: string)
       localStorage.setItem(key, raw);
       lastSaved.current = { key, value: state, raw };
       setError('');
-    } catch {
-      setError('O navegador impediu o armazenamento. As alterações podem se perder ao fechar a página.');
     }
+    async function persistSafely() {
+      try {
+        if (navigator.locks) await navigator.locks.request('concordancia:' + key, persist);
+        else persist();
+      } catch {
+        if (!cancelled) setError('O navegador impediu o armazenamento. As alterações podem se perder ao fechar a página.');
+      }
+    }
+    void persistSafely();
+    return () => { cancelled = true; };
   }, [key, state, initial]);
   return [state, setState, error];
 }

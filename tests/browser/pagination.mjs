@@ -63,11 +63,10 @@ try {
   assert.equal(queries.at(-1).get('page'), '1');
   assert.equal(await termo.inputValue(), 'rascunho não enviado');
   const favorites = page.locator('#favoritos');
-  const favoriteButton = page.getByRole('button', { name: 'Favorito', exact: true });
-  await favoriteButton.click();
+  await page.getByRole('button', { name: 'Favorito: Referência 1', exact: true }).click();
   await page.getByRole('button', { name: 'Próxima', exact: true }).click();
   await page.getByText('Página 2 de 3').waitFor();
-  await favoriteButton.click();
+  await page.getByRole('button', { name: 'Favorito: Referência 2', exact: true }).click();
   const filter = favorites.getByRole('searchbox', { name: 'Buscar nos favoritos' });
   const requestCount = queries.length;
   await filter.fill('REFERENCIA 1');
@@ -80,7 +79,9 @@ try {
   await favorites.getByText('Nenhum favorito corresponde à busca.').waitFor();
   await filter.fill('');
   assert(await favorites.getByText('Referência 2', { exact: true }).isVisible());
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('concordancia-favoritos-v2') ?? '[]').length === 2);
   await page.reload();
+  await favorites.getByText('Referência 1', { exact: true }).waitFor();
   assert(await favorites.getByText('Referência 1', { exact: true }).isVisible());
   assert(await favorites.getByText('Referência 2', { exact: true }).isVisible());
   const otherTab = await page.context().newPage();

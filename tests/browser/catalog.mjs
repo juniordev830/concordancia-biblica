@@ -75,7 +75,7 @@ try {
   await page.getByText('111 versículos no índice.', { exact: true }).waitFor();
   const livros = page.locator('label').filter({ hasText: /^Livro/ }).locator('select');
   const indice = page.locator('label').filter({ hasText: /^Índice/ }).locator('select');
-  const termo = page.getByRole('searchbox');
+  const termo = page.getByRole('searchbox', { name: 'Palavra, expressão ou referência' });
   await termo.fill('busca fictícia A');
   await page.getByRole('button', { name: 'Pesquisar', exact: true }).click();
   const anterior = page.getByRole('heading', { name: 'Resultado anterior confirmado' });
