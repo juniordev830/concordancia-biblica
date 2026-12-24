@@ -20,13 +20,16 @@ npm test
 npm run build
 ```
 
-Para repetir opcionalmente o teste de paginação no Chromium (sem alterar as
+Para repetir opcionalmente os testes de interface no Chromium (sem alterar as
 dependências registradas), depois do build:
 
 ```bash
 npm install --no-save --package-lock=false playwright-core@1.65.1
 # Informe o caminho de um binário Chromium já instalado.
-CHROMIUM_PATH=/caminho/para/chromium node tests/browser/pagination.mjs
+export CHROMIUM_PATH=/caminho/para/chromium
+node tests/browser/pagination.mjs
+node tests/browser/catalog.mjs
+node tests/browser/storage-lock.mjs
 ```
 
 ## API Python
@@ -42,7 +45,7 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 python -m unittest discover -s backend/tests -v
 ```
 
-A documentação da API está em http://127.0.0.1:8000/docs. Em desenvolvimento, o Vite encaminha /api para a porta 8000. Para execução em produção local, faça `npm run build` antes de iniciar a API e abra http://127.0.0.1:8000.
+A documentação da API está em http://127.0.0.1:8000/docs. Em desenvolvimento, o Vite encaminha /api para a porta 8000. Para servir o build localmente, faça `npm run build` antes de iniciar a API e abra http://127.0.0.1:8000. Com o servidor local ativo e o Chromium configurado como acima, `node tests/browser/local-api.mjs` verifica a busca, CSV, favoritos e histórico em um contexto de navegador isolado.
 
 ## Exemplo de uso
 
@@ -64,33 +67,36 @@ mesmo quando um filtro está ativo.
 
 ## Limitações
 
-As ocorrências contam termos normalizados na edição e consulta selecionadas. A busca não faz análise morfológica.
+As ocorrências contam termos normalizados na edição e consulta selecionadas. A busca não faz análise morfológica. A aplicação foi projetada para uso local: não tem autenticação nem sincronização. As consultas passam pela API local e podem aparecer no log de acesso do Uvicorn (use `--no-access-log` para suprimir esses logs). Não exponha o servidor à internet.
 
 ## Arquitetura e fontes
 
 A interface usa React e TypeScript, com Vite para desenvolvimento e build. A lógica do domínio fica em módulos de `src/`, separados da interface, e os testes em `tests/`. Os dados pessoais dos recursos que exigem persistência usam armazenamento local do navegador. A concordância possui API FastAPI e índice local em `backend/`.
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ```mermaid
 flowchart TD
-    subgraph painel["Interface no navegador"]
-        app("Busca, filtros e favoritos<br/>src/App.tsx")
-        http("Pedidos e respostas JSON<br/>src/search.ts")
-        storage("Histórico e favoritos<br/>src/storage.ts · localStorage")
-        app -->|consulta API| http
-        app -->|salva só no navegador| storage
+    subgraph MAPA["Fluxo do projeto"]
+        subgraph painel["Interface no navegador"]
+            app("Busca, filtros e favoritos<br/>src/App.tsx")
+            http("Pedidos e respostas JSON<br/>src/search.ts")
+            storage("Histórico e favoritos<br/>src/storage.ts · localStorage")
+            app -->|"solicita catálogo e resultados"| http
+            app -->|"serializa gravação"| storage
+        end
+        subgraph api["Servidor local"]
+            routes("Rotas de catálogo e busca<br/>backend/main.py · FastAPI")
+            index("Normalização e índices<br/>backend/search.py")
+            routes -->|"filtra e pagina"| index
+        end
+        subgraph data["Fontes no repositório"]
+            texto("Bíblia Livre<br/>backend/data/porbr2018_vpl.txt.gz")
+            resumo("Resumos originais<br/>backend/corpus.py")
+        end
+        http -->|"consulta /api em JSON"| routes
+        index -->|"carrega Bíblia Livre"| texto
+        index -->|"carrega resumos separados"| resumo
     end
-    subgraph api["Servidor local"]
-        routes("Rotas de catálogo e busca<br/>backend/main.py · FastAPI")
-        index("Normalização e índices<br/>backend/search.py")
-        routes -->|filtra e pagina| index
-    end
-    subgraph data["Fontes no repositório"]
-        texto("Bíblia Livre<br/>backend/data/porbr2018_vpl.txt.gz")
-        resumo("Resumos originais<br/>backend/corpus.py")
-    end
-    http -->|/api · proxy Vite em desenvolvimento| routes
-    index -->|carrega Bíblia Livre| texto
-    index -->|carrega índice separado| resumo
 
     classDef blue fill:#DCEBFA,stroke:#54779D,color:#172B41
     classDef green fill:#DDF0E5,stroke:#51846D,color:#183A2B
@@ -101,9 +107,13 @@ flowchart TD
     style painel fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12,ry:12
     style api fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12,ry:12
     style data fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12,ry:12
+    linkStyle default stroke:#51466e,stroke-width:2px
+    style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14,ry:14
 ```
 
-A busca não consulta um serviço bíblico externo: o [índice Python](backend/search.py) lê as fontes no disco. A interface ainda exige a [API local](backend/main.py) para pesquisar. Favoritos e histórico ficam apenas no [armazenamento do navegador](src/storage.ts), sem sincronização entre dispositivos.
+No código: [interface](src/App.tsx), [cliente HTTP e exportação](src/search.ts), e [conjunto de resumos](backend/corpus.py).
+
+A busca não consulta um serviço bíblico externo: o [índice Python](backend/search.py) lê as fontes no disco. A interface ainda exige a [API local](backend/main.py) para pesquisar. Favoritos e histórico ficam apenas no [armazenamento do navegador](src/storage.ts), sem sincronização entre dispositivos. Em navegadores com Web Locks, a leitura da versão e a gravação são serializadas por chave. Se outra aba alterar a versão gravada, a aba desatualizada avisa e mantém suas mudanças só durante a sessão; recarregue antes de editar novamente. Sem Web Locks, a comparação de versões permanece ativa, mas não é atômica.
 
 As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do código está em [LICENSE](LICENSE). O fluxo em `.github/workflows/ci.yml` executa testes e build em pushes e pull requests.
 
@@ -112,5 +122,3 @@ As fontes e licenças estão em [docs/FONTES.md](docs/FONTES.md). A licença do 
 Como preservar a referência original de um versículo após normalizar o texto para a busca? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
-
-Se outra aba salvar favoritos ou buscas recentes, uma aba desatualizada não sobrescreve os dados salvos. Ela avisa que novas alterações ficam apenas na sessão; recarregue para abrir a versão salva. A checagem não coordena gravações exatamente simultâneas.
