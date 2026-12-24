@@ -1,14 +1,14 @@
-# Concordância bíblica 1.0 — uso local
+# Concordância bíblica 1.0.1 — uso local
 
 Este pacote contém a interface já compilada, a API Python e a Bíblia Livre,
 sem credenciais nem dados pessoais. Não depende de Node.js em execução.
-Requer Python 3.12 e instalação inicial das dependências Python fixadas
+Escopo validado: Python 3.12 em Linux x86_64, Chromium com Web Locks. Requer Python 3.12 e instalação inicial das dependências Python fixadas
 em requirements.txt. Em uma pasta extraída, execute:
 
     python -m venv .venv
-    # Linux/macOS: source .venv/bin/activate
-    # Windows: .venv\Scripts\activate
-    python -m pip install -r requirements.txt
+    source .venv/bin/activate
+    python -m pip install --only-binary=:all: -r requirements.txt
+    python -m pip check
     python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access-log
 
 Acesse http://127.0.0.1:8000. Depois da instalação, a busca local não
@@ -34,3 +34,9 @@ incluídos textos de outras editoras. SHA256SUMS lista hashes dos arquivos.
 
 No Linux, após extrair, confira os arquivos com `sha256sum -c SHA256SUMS`.
 A conferência identifica corrupção acidental; não substitui uma assinatura.
+
+## Atualização e recuperação
+
+Conserve o ZIP anterior e exporte backups separados de favoritos e histórico antes de trocar a versão. Pare o servidor e extraia em pasta nova; instale o ambiente virtual e veja VERSION.txt e SHA256SUMS. Inicie no mesmo endereço, porta e perfil; os dados ficam na origem do navegador, não na pasta do programa. Para reverter, pare o servidor, reinicie a versão anterior na mesma origem e confira os dados antes de restaurar. Não apague o armazenamento para atualizar. Se estiver corrompido, preserve o perfil original e importe os backups em novo perfil; o aplicativo não sobrescreve automaticamente dados corrompidos.
+
+O pacote inclui os textos de licença dos 13 componentes Python fixados em licenses/python e inventário DEPENDENCIAS.txt. HTTPX e suas dependências exclusivas de teste não integram o pacote. O lock fixa versões, não hashes das wheels; instalação inicial exige acesso ao índice confiável. Windows/macOS e outros navegadores não foram validados.

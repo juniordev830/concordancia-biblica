@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import io
+import json
+from importlib.metadata import distribution, PackageNotFoundError
 import os
 import tempfile
 import re
@@ -10,6 +12,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 FILES = {
     "LICENSE": "LICENSE",
+    "CHANGELOG.md": "CHANGELOG.md",
     "docs/FONTES.md": "docs/FONTES.md",
     "docs/API.md": "docs/API.md",
     "docs/USO_LOCAL.md": "README.md",
@@ -37,8 +40,53 @@ def read(root: Path, relative: str) -> bytes:
     return path.read_bytes()
 
 
+def python_notices(lock: Path) -> dict[str, bytes]:
+    """Inventory exactly the pinned runtime distributions, not test/tool extras."""
+    result = {}
+    inventory = []
+    for line in lock.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = re.fullmatch(r"([A-Za-z0-9_-]+)==([0-9]+(?:\.[0-9]+)+)", line)
+        if not match:
+            raise ValueError("Dependência Python não fixada.")
+        name, version = match.groups()
+        try:
+            dist = distribution(name)
+        except PackageNotFoundError as exc:
+            raise ValueError(f"Dependência ausente: {name}") from exc
+        if dist.version != version:
+            raise ValueError(f"Versão instalada difere do lock: {name}.")
+        license_id = dist.metadata.get("License-Expression") or dist.metadata.get("License")
+        if not license_id or "\n" in license_id:
+            raise ValueError(f"Licença não identificada: {name}.")
+        prefix = f"licenses/python/{name}/"
+        for file in dist.files or ():
+            if file.parent.name == "licenses" or re.match(r"^(LICENSE|NOTICE|COPYING)(?:[._-]|$)", file.name, re.I):
+                path = dist.locate_file(file)
+                if path.is_file():
+                    result[prefix + file.name] = path.read_bytes()
+        if not any(key.startswith(prefix) for key in result):
+            raise ValueError(f"Texto de licença ausente: {name}.")
+        inventory.append(f"{name}=={version} — {license_id}")
+    result["licenses/python/DEPENDENCIAS.txt"] = ("\n".join(inventory) + "\n").encode("utf-8")
+    return result
+
+
 def package(root: Path, output: Path) -> None:
     entries = {dest: read(root, source) for source, dest in FILES.items()}
+    entries.update(python_notices(root / "requirements.txt"))
+    package_meta = json.loads((root / "package.json").read_text(encoding="utf-8"))
+    lock = json.loads((root / "package-lock.json").read_text(encoding="utf-8"))
+    version = package_meta["version"]
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version) or lock["version"] != version or lock["packages"][""]["version"] != version:
+        raise ValueError("Versão do pacote difere do lock.")
+    for name in ("react", "react-dom", "scheduler", "vite"):
+        installed = json.loads((root / "node_modules" / name / "package.json").read_text(encoding="utf-8"))
+        if installed["version"] != lock["packages"]["node_modules/" + name]["version"]:
+            raise ValueError(f"Versão instalada difere do lock: {name}.")
+    entries["VERSION.txt"] = (version + "\n").encode("ascii")
     dist = root / "dist"
     if dist.is_symlink() or (dist / "assets").is_symlink():
         raise ValueError("Build não pode conter links simbólicos")
