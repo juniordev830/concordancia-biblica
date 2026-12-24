@@ -32,11 +32,12 @@ node tests/browser/storage-lock.mjs
 node tests/browser/backup.mjs
 ```
 
-## Pacote local de distribuição (candidato)
+## Pacote local de distribuição (candidato v1.0.1)
 
 Após `npm ci`, `npm test` e `npm run build`, execute com Python 3.12:
 
 ```bash
+python -m pip install --only-binary=:all: -r requirements.txt
 python scripts/package_local.py concordancia-local.zip
 ```
 
@@ -60,7 +61,7 @@ Em outro terminal, a partir da pasta do projeto:
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install --only-binary=:all: -r requirements-test.txt
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 python -m unittest discover -s backend/tests -v
 ```
@@ -97,6 +98,8 @@ das demais gravações. Se outra aba mudou os dados, há gravação pendente,
 ou o navegador recusa a gravação, a restauração é rejeitada; não há
 envio à API. Guarde as cópias em local privado e exporte antes de substituir
 uma lista ou mudar de origem/navegador.
+
+O pacote exige Python 3.12 em Linux x86_64 (escopo verificado), com dependências diretas e transitivas fixadas por versão. Os testes usam HTTPX somente em requirements-test.txt. O ZIP contém VERSION.txt, CHANGELOG.md, SHA256SUMS e textos de licença das dependências Python de execução, além dos avisos JavaScript preservados no build. Consulte [instalação e recuperação](docs/USO_LOCAL.md) e [histórico](CHANGELOG.md). Não é um instalador nem distribuição publicada.
 
 ## Limitações
 
