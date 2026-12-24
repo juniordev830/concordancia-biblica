@@ -20,16 +20,16 @@ npm test
 npm run build
 ```
 
-Para repetir opcionalmente os testes de interface no Chromium (sem alterar as
-dependências registradas), depois do build:
+Para repetir os testes de interface no Chromium executados pelo CI,
+depois de instalar as dependências registradas e fazer o build:
 
 ```bash
-npm install --no-save --package-lock=false playwright-core@1.65.1
 # Informe o caminho de um binário Chromium já instalado.
 export CHROMIUM_PATH=/caminho/para/chromium
 node tests/browser/pagination.mjs
 node tests/browser/catalog.mjs
 node tests/browser/storage-lock.mjs
+node tests/browser/backup.mjs
 ```
 
 ## Pacote local de distribuição (candidato)
@@ -85,6 +85,19 @@ não apaga itens e não dispara uma consulta. Selecione um resultado para
 refazer a busca original. **Limpar todo o histórico** apaga a lista salva,
 mesmo quando um filtro está ativo.
 
+**Cópia local de favoritos / histórico:** exporte cada lista para um JSON
+versionado, sem criptografia, incluindo os registros da sessão (mesmo
+alterações ainda não gravadas). O JSON de favoritos inclui a atribuição da
+Bíblia Livre. Para restaurar, selecione o arquivo da lista correspondente,
+confira a contagem e confirme a substituição. O arquivo é validado
+localmente, em UTF-8, com limite de 2 MB, até 10.000 favoritos ou 12 buscas;
+formatos incorretos, duplicatas e campos inesperados são recusados. Uma
+restauração substitui somente a lista selecionada, sob o mesmo Web Lock
+das demais gravações. Se outra aba mudou os dados, há gravação pendente,
+ou o navegador recusa a gravação, a restauração é rejeitada; não há
+envio à API. Guarde as cópias em local privado e exporte antes de substituir
+uma lista ou mudar de origem/navegador.
+
 ## Limitações
 
 As ocorrências contam termos normalizados na edição e consulta selecionadas. A busca não faz análise morfológica. A aplicação foi projetada para uso local: não tem autenticação nem sincronização. As consultas passam pela API local e podem aparecer no log de acesso do Uvicorn (use `--no-access-log` para suprimir esses logs). Não exponha o servidor à internet.
@@ -101,6 +114,9 @@ flowchart TD
             app("Busca, filtros e favoritos<br/>src/App.tsx")
             http("Pedidos e respostas JSON<br/>src/search.ts")
             storage("Histórico e favoritos<br/>src/storage.ts · localStorage")
+            backup("JSON local de favoritos e histórico<br/>src/BackupPanel.tsx · src/backup.ts")
+            app -->|"exporta e confirma restauração"| backup
+            backup -->|"valida e grava uma lista por vez"| storage
             app -->|"solicita catálogo e resultados"| http
             app -->|"grava com Web Locks; sem ele, só em memória"| storage
         end
@@ -125,7 +141,7 @@ flowchart TD
     classDef blue fill:#DCEBFA,stroke:#54779D,color:#172B41
     classDef green fill:#DDF0E5,stroke:#51846D,color:#183A2B
     classDef peach fill:#FBE8D7,stroke:#A37549,color:#462E1B
-    class app,http,storage blue
+    class app,http,storage,backup blue
     class routes,index green
     class texto,resumo peach
     style painel fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12,ry:12

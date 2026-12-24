@@ -21,6 +21,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Verify browser flows with Chromium
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          "$CHROMIUM_PATH" --version
+          for scenario in pagination catalog storage-lock backup; do
+            node "tests/browser/$scenario.mjs"
+          done
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
