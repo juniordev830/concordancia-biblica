@@ -37,7 +37,9 @@ try {
   assert.equal(download.suggestedFilename(), 'referencias-pagina-1.csv');
   const csv = await readFile(await download.path(), 'utf8');
   assert.ok(csv.startsWith('\uFEFFReferência;Texto;Ocorrências;Fonte\r\n'));
-  assert.ok(csv.includes('CC BY 4.0'));
+  assert.ok(csv.includes('CC BY 3.0 BR'));
+  assert.ok(csv.includes('https://creativecommons.org/licenses/by/3.0/br/'));
+  assert.equal(await a.getByRole('link', { name: 'CC BY 3.0 BR' }).getAttribute('href'), 'https://creativecommons.org/licenses/by/3.0/br/');
 
   await cards.first().click();
   await a.waitForFunction(k => JSON.parse(localStorage.getItem(k) || '[]').length === 1, key);

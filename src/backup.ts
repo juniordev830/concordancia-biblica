@@ -1,9 +1,11 @@
-import { parseSavedFavorites, parseSavedHistory, searchUrl } from './search.ts';
+import { bibleAttribution, parseSavedFavorites, parseSavedHistory, searchUrl } from './search.ts';
 import type { Criteria, Match } from './search.ts';
 
 export const maxBackupBytes = 2_000_000;
 export type BackupKind = 'favorites' | 'history';
-const attribution = 'Bíblia Livre (BLIVRE) © 2018 Diego Santos, Mario Sérgio e Marco Teles · CC BY 4.0 https://ebible.org/find/details.php?id=porbr2018; resumos didáticos originais.';
+// Accept only this historical literal from v1.0.1, never emit it.
+const legacyAttribution = 'Bíblia Livre (BLIVRE) © 2018 Diego Santos, Mario Sérgio e Marco Teles · CC BY 4.0 https://ebible.org/find/details.php?id=porbr2018; resumos didáticos originais.';
+const attribution = bibleAttribution + ' Resumos didáticos originais.';
 const format = 'concordancia-local';
 
 export type BackupEntries = { favorites: Match[]; history: Criteria[] };
@@ -35,7 +37,7 @@ export function decodeBackup<K extends BackupKind>(kind: K, raw: string): Backup
   if (!data || typeof data !== 'object' || Array.isArray(data)
     || !exactKeys(data, ['format','version','kind','attribution','entries'])
     || data.format !== format || data.version !== 1 || data.kind !== kind
-    || data.attribution !== (kind === 'favorites' ? attribution : '') || !Array.isArray(data.entries)) throw invalid();
+    || !(kind === 'favorites' ? [attribution, legacyAttribution].includes(data.attribution) : data.attribution === '') || !Array.isArray(data.entries)) throw invalid();
   if (kind === 'favorites') {
     if (data.entries.length > 10000) throw invalid();
     const entries = parseSavedFavorites(JSON.stringify(data.entries));

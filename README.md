@@ -32,7 +32,7 @@ node tests/browser/storage-lock.mjs
 node tests/browser/backup.mjs
 ```
 
-## Pacote local de distribuição (candidato v1.0.1)
+## Pacote local de distribuição (candidato v1.0.2)
 
 Após `npm ci`, `npm test` e `npm run build`, execute com Python 3.12:
 
@@ -89,7 +89,7 @@ mesmo quando um filtro está ativo.
 **Cópia local de favoritos / histórico:** exporte cada lista para um JSON
 versionado, sem criptografia, incluindo os registros da sessão (mesmo
 alterações ainda não gravadas). O JSON de favoritos inclui a atribuição da
-Bíblia Livre. Para restaurar, selecione o arquivo da lista correspondente,
+Bíblia Livre ([CC BY 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/)). Cópias da versão anterior são aceitas e a reexportação contém o aviso corrigido. Para restaurar, selecione o arquivo da lista correspondente,
 confira a contagem e confirme a substituição. O arquivo é validado
 localmente, em UTF-8, com limite de 2 MB, até 10.000 favoritos ou 12 buscas;
 formatos incorretos, duplicatas e campos inesperados são recusados. Uma

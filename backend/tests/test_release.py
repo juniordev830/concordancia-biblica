@@ -41,6 +41,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn("dist/index.html", archive.namelist())
             self.assertIn("licenses/react.txt", archive.namelist())
             self.assertIn("docs/FONTES.md", archive.namelist())
+            self.assertIn("licenses/Biblia-Livre.txt", archive.namelist())
             self.assertEqual(archive.read("VERSION.txt"), b"1.0.1\n")
             self.assertIn("licenses/python/fastapi/LICENSE", archive.namelist())
             self.assertNotIn("httpx", archive.read("licenses/python/DEPENDENCIAS.txt").decode())

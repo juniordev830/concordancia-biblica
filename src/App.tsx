@@ -113,7 +113,7 @@ export default function App() {
           <button className="primary">{pending ? 'Pesquisar novamente' : 'Pesquisar'}</button>
         </form>
         {!catalogIssue && <p className="muted">{catalog ? catalog.entries.toLocaleString('pt-BR') + (criteria.corpus === 'bible' ? ' versículos no índice.' : ' resumos didáticos no índice.') : 'Carregando informações do índice.'}</p>}
-        <small>Texto bíblico: <a href="https://ebible.org/find/details.php?id=porbr2018">Bíblia Livre (BLIVRE)</a> · © 2018 Diego Santos, Mario Sérgio e Marco Teles · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small>
+        <small>Texto bíblico: <a href="https://ebible.org/details.php?id=porbr2018">Bíblia Livre (BLIVRE)</a> · edição porbr2018 · © 2018 <a href="https://sites.google.com/site/biblialivre/">Diego Santos, Mario Sérgio e Marco Teles</a> · <a href="https://creativecommons.org/licenses/by/3.0/br/">CC BY 3.0 BR</a> · conversão gzip e indexação, sem alteração intencional dos versículos.</small>
         {catalogIssue && <div className="row"><p role="alert" className="error">Catálogo indisponível.</p><button onClick={() => retryCatalog(catalogAttempt + 1)}>Recarregar catálogo</button></div>}
         {issue && <p role="alert" className="error">{issue}</p>}
         {[...new Set([historyError, favoriteError].filter(Boolean))].map(message => <p role="alert" className="error" key={message}>{message}</p>)}
