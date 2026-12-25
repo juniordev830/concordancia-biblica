@@ -4,10 +4,11 @@ export type Match = { id: string; book: string; reference: string; testament: st
 export type Matches = { rows: Match[]; matches: number; occurrences: number };
 export type Catalog = { entries: number; books: { book: string; testament: string }[] };
 export const pageSize = 30;
+export const bibleAttribution = 'Bíblia Livre (BLIVRE), edição porbr2018, © 2018 Diego Santos, Mario Sérgio e Marco Teles · CC BY 3.0 BR https://creativecommons.org/licenses/by/3.0/br/ · fonte https://ebible.org/details.php?id=porbr2018 · autores https://sites.google.com/site/biblialivre/ · conversão gzip e indexação, sem alteração intencional do texto.';
 
 export function exportMatches(rows: Match[], corpus: Corpus): string {
   const source = corpus === 'bible'
-    ? 'Bíblia Livre (BLIVRE) © 2018 Diego Santos, Mario Sérgio e Marco Teles, CC BY 4.0 https://ebible.org/find/details.php?id=porbr2018'
+    ? bibleAttribution
     : 'Resumos didáticos originais';
   const cell = (raw: string) => {
     const safe = /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw;

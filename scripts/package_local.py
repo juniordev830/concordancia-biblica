@@ -14,6 +14,7 @@ FILES = {
     "LICENSE": "LICENSE",
     "CHANGELOG.md": "CHANGELOG.md",
     "docs/FONTES.md": "docs/FONTES.md",
+    "docs/BIBLIA-LIVRE.txt": "licenses/Biblia-Livre.txt",
     "docs/API.md": "docs/API.md",
     "docs/USO_LOCAL.md": "README.md",
     "requirements.txt": "requirements.txt",

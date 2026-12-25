@@ -37,6 +37,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_package_local.py -v
       - name: Verify deterministic local distribution
         run: |
+          echo "6aaeb9b26985b762a3a83bfa1101f9bfbc1cbd8a031f8f019d2449f20baae026  backend/data/porbr2018_vpl.txt.gz" | sha256sum -c -
           python scripts/package_local.py "$RUNNER_TEMP/local-one.zip"
           python scripts/package_local.py "$RUNNER_TEMP/local-two.zip"
           cmp "$RUNNER_TEMP/local-one.zip" "$RUNNER_TEMP/local-two.zip"
@@ -45,6 +46,8 @@ jobs:
           source_dir="$PWD"
           cd "$RUNNER_TEMP/clean-release"
           sha256sum -c SHA256SUMS
+          cmp "$source_dir/docs/BIBLIA-LIVRE.txt" licenses/Biblia-Livre.txt
+          cmp "$source_dir/backend/data/porbr2018_vpl.txt.gz" backend/data/porbr2018_vpl.txt.gz
           python -m venv .venv
           .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
           .venv/bin/python -m pip check

@@ -39,7 +39,7 @@ try {
   const favorites = await bufferOf(a,'favoritos'), history = await bufferOf(a,'histórico');
   assert.deepEqual(JSON.parse(favorites).entries, [row]);
   assert.equal(JSON.parse(history).entries[0].q, 'Consulta fictícia');
-  assert.match(favorites.toString(), /CC BY 4\.0/);
+  assert.match(favorites.toString(), /CC BY 3\.0 BR/);
   assert.deepEqual(await snapshot(a), original);
   const upload = (page,label,buffer) => page.getByLabel('Selecionar cópia de '+label).setInputFiles({name:'fixture.json',mimeType:'application/json',buffer});
   await upload(a,'favoritos',Buffer.from([0xff]));
@@ -56,7 +56,9 @@ try {
   await a.getByRole('button',{name:'Confirmar restauração de favoritos'}).click();
   await a.getByRole('status').filter({hasText:'Cópia restaurada e gravada'}).waitFor();
   assert.deepEqual(await snapshot(a),['[]',original[1]]);
-  await upload(a,'favoritos',favorites);
+  const legacyFavorites = Buffer.from(JSON.stringify({...JSON.parse(favorites),
+    attribution:'Bíblia Livre (BLIVRE) © 2018 Diego Santos, Mario Sérgio e Marco Teles · CC BY 4.0 https://ebible.org/find/details.php?id=porbr2018; resumos didáticos originais.'}));
+  await upload(a,'favoritos',legacyFavorites);
   await a.getByRole('button',{name:'Confirmar restauração de favoritos'}).click();
   await a.getByRole('status').filter({hasText:'Cópia restaurada e gravada'}).waitFor();
   assert.deepEqual((await snapshot(a)).map(JSON.parse),original.map(JSON.parse));

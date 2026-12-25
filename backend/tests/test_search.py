@@ -2,7 +2,7 @@ import unittest
 
 import httpx
 
-from backend.main import app
+from backend.main import app, BIBLE_ATTRIBUTION, SUMMARY_ATTRIBUTION
 from backend.search import search
 
 
@@ -75,9 +75,18 @@ class SearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(found["matches"], len(found["rows"]))
         self.assertEqual(found["occurrences"], sum(item["occurrences"] for item in found["rows"]))
 
+    async def test_attribution_matches_corpus(self):
+        for corpus, attribution in (("bible", BIBLE_ATTRIBUTION), ("summaries", SUMMARY_ATTRIBUTION)):
+            for endpoint in ("/api/catalog", "/api/search"):
+                response = await self.client.get(endpoint, params={"q": "oração", "corpus": corpus})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["attribution"], attribution)
+        self.assertIn("https://creativecommons.org/licenses/by/3.0/br/", BIBLE_ATTRIBUTION)
+        self.assertIn("porbr2018", BIBLE_ATTRIBUTION)
+
     async def test_empty_results(self):
         self.assertEqual((await self.client.get("/api/search", params={"q": "inexistente"})).json(),
-                         {"rows": [], "matches": 0, "occurrences": 0})
+                         {"rows": [], "matches": 0, "occurrences": 0, "attribution": BIBLE_ATTRIBUTION})
 
     async def test_pagination_keeps_counts_and_order(self):
         first = search("João 15", "words", page=1, limit=2)

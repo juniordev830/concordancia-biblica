@@ -1,4 +1,4 @@
-# Concordância bíblica 1.0.1 — uso local
+# Concordância bíblica 1.0.2 — uso local
 
 Este pacote contém a interface já compilada, a API Python e a Bíblia Livre,
 sem credenciais nem dados pessoais. Não depende de Node.js em execução.
@@ -28,8 +28,8 @@ de versões impedem a gravação. Exporte antes de substituir registros ou
 mudar de navegador/perfil. Nenhum desses arquivos é enviado à API.
 
 Consulte LICENSE, docs/FONTES.md e licenses/ para avisos e atribuições da
-Bíblia Livre (CC BY 4.0), DM Sans (OFL 1.1), React, React DOM, Scheduler e Vite
-(MIT e avisos incluídos no arquivo de licença do Vite). A edição bíblica não foi alterada intencionalmente. Não estão
+Bíblia Livre (CC BY 3.0 BR), DM Sans (OFL 1.1), React, React DOM, Scheduler e Vite
+(MIT e avisos incluídos no arquivo de licença do Vite). A edição porbr2018 não foi alterada intencionalmente; consulte licenses/Biblia-Livre.txt. Backups da versão anterior são aceitos; reexporte para preservar o aviso correto. Guarde também o backup anterior se precisar reverter para uma versão mais antiga. Não estão
 incluídos textos de outras editoras. SHA256SUMS lista hashes dos arquivos.
 
 No Linux, após extrair, confira os arquivos com `sha256sum -c SHA256SUMS`.

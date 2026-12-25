@@ -20,3 +20,16 @@ test('rejeita formatos desconhecidos, entradas inesperadas, duplicatas e limites
   assert.throws(() => decodeBackup('history', encodeBackup('history', Array(13).fill(history))));
   assert.throws(() => decodeBackup('favorites', ' '.repeat(2_000_001)));
 });
+
+test('corrige atribuição na exportação sem perder favoritos legados', () => {
+  const data = JSON.parse(encodeBackup('favorites', [favorite]));
+  assert.match(data.attribution, /CC BY 3\.0 BR/);
+  assert.ok(data.attribution.includes('https://creativecommons.org/licenses/by/3.0/br/'));
+  assert.ok(data.attribution.includes('porbr2018'));
+  data.attribution = 'Bíblia Livre (BLIVRE) © 2018 Diego Santos, Mario Sérgio e Marco Teles · CC BY 4.0 https://ebible.org/find/details.php?id=porbr2018; resumos didáticos originais.';
+  const restored = decodeBackup('favorites', JSON.stringify(data));
+  assert.deepEqual(restored, [favorite]);
+  assert.match(encodeBackup('favorites', restored), /CC BY 3\.0 BR/);
+  data.attribution += ' arbitrário';
+  assert.throws(() => decodeBackup('favorites', JSON.stringify(data)));
+});

@@ -10,7 +10,10 @@ test('CSV inclui atribuição, aspas escapadas e campos textuais seguros', () =>
     text: '= "anotação; teste"', occurrences: 2, match: 'text' as const };
   const csv = exportMatches([row], 'bible');
   assert.ok(csv.includes(`"João 1:1";"'= ""anotação; teste""";2;`));
-  assert.match(csv, /Bíblia Livre.*CC BY 4\.0/);
+  assert.match(csv, /Bíblia Livre.*porbr2018.*CC BY 3\.0 BR/);
+  assert.ok(csv.includes("https://creativecommons.org/licenses/by/3.0/br/"));
+  assert.ok(csv.includes("https://sites.google.com/site/biblialivre/"));
+  assert.ok(!exportMatches([row], "summaries").includes("Bíblia Livre"));
 });
 test('valida o histórico e os favoritos salvos antes de renderizar', () => {
   const match = { id: 'JO.1.1', book: 'João', reference: 'João 1:1', testament: 'NT', text: 'Exemplo', occurrences: 0, match: 'reference' };
